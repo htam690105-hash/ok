@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chatbot — Trợ lý Tìm kiếm Thông tin</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .prose-msg p { margin-bottom: 0.45rem; }
+    .prose-msg p:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body class="h-screen bg-slate-950 text-slate-100 antialiased">
+  <div id="appShell" class="flex h-screen w-full">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="hidden w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900/70 md:flex">
+    <div class="flex items-center gap-2.5 border-b border-slate-800 px-4 py-4">
+      <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white shadow shadow-indigo-600/30">
+        AI
+      </div>
+      <div class="min-w-0">
+        <div class="truncate text-sm font-semibold text-white">AI CHATBOT</div>
+        <div class="truncate text-[11px] text-slate-400">Tạo bởi Huynh Hoang Tam</div>
+      </div>
+    </div>
+
+    <div class="p-3">
+      <button
+        id="newChatSidebarBtn"
+        type="button"
+        class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
+      >
+        <span>+</span> Cuộc tìm kiếm mới
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-3 pb-3">
+      <div class="mb-2 flex items-center justify-between px-1">
+        <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+          Lịch sử gần đây
+        </span>
+        <button
+          id="clearHistoryBtn"
+          type="button"
+          class="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-rose-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+        >
+          Xóa tất cả
+        </button>
+      </div>
+      <div id="historyList" class="space-y-1 text-xs text-slate-400">
+        <div class="px-2 py-2 text-[11px] text-slate-500">Chưa có tìm kiếm nào.</div>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800 p-3 space-y-2">
+      <div id="sidebarUserCard" class="hidden rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div id="sidebarUserName" class="truncate text-xs font-semibold text-white"></div>
+            <div id="sidebarUserEmail" class="truncate text-[10px] text-slate-400"></div>
+          </div>
+          <button id="sidebarLogoutBtn" type="button" class="shrink-0 rounded-md px-2 py-1 text-[10px] font-medium text-rose-300 hover:bg-rose-500/10">
+            Thoát
+          </button>
+        </div>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-400">
+        <div class="font-medium text-emerald-400">Chế độ miễn phí đang bật</div>
+        <div class="mt-0.5 text-slate-500">Wikipedia · OpenAlex · Đa nguồn</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <!-- Top Header -->
+    <header class="flex shrink-0 items-center justify-between border-b border-slate-800 bg-slate-900/70 px-4 py-3 backdrop-blur">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white md:hidden">
+          AI
+        </div>
+        <div>
+          <h1 class="text-sm font-semibold text-white">AI CHATBOT — Tìm kiếm thông tin</h1>
+          <p class="text-[11px] text-slate-400">Tổng hợp Web, Wikipedia, Học thuật, Hình ảnh &amp; Video</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="clearHistoryHeaderBtn"
+          type="button"
+          class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 hover:text-rose-200"
+        >
+          Xóa lịch sử
+        </button>
+        <button
+          id="authHeaderBtn"
+          type="button"
+          class="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500"
+        >
+          Đăng nhập
+        </button>
+        <button
+          id="newChatMobileBtn"
+          type="button"
+          class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 md:hidden"
+        >
+          Mới
+        </button>
+        <span class="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 sm:inline-flex">
+          Chủ sở hữu: Huynh Hoang Tam
+        </span>
+      </div>
+    </header>
+
+    <!-- Coze Status Toast -->
+    <div id="statusBanner" class="hidden shrink-0 border-b px-4 py-2 text-center text-xs"></div>
+
+    <!-- Messages Area -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-6">
+      <div id="messagesList" class="mx-auto flex max-w-3xl flex-col gap-4">
+        <!-- Welcome State -->
+        <div id="welcomeState" class="my-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 text-center">
+          <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600/20 text-lg font-bold text-indigo-300 ring-1 ring-indigo-500/30">
+            AI
+          </div>
+          <h2 class="text-xl font-semibold text-white sm:text-2xl">Hôm nay bạn muốn tìm gì?</h2>
+          <p class="mx-auto mt-2 max-w-lg text-sm text-slate-400">
+            Trang web riêng của trợ lý <strong class="text-slate-200">AI CHATBOT</strong> (tạo bởi <span class="text-indigo-300">Huynh Hoang Tam</span>). Hoạt động miễn phí không cần credit hay API key.
+          </p>
+
+          <div class="mt-6 grid gap-2.5 text-left sm:grid-cols-2">
+            <button
+              type="button"
+              data-prompt="Ai là người tạo ra bạn?"
+              class="sample-btn rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs transition hover:border-indigo-500/50 hover:bg-slate-800/60"
+            >
+              <div class="font-medium text-indigo-300">Thông tin người tạo</div>
+              <div class="mt-1 text-slate-400">Ai là người tạo ra bạn?</div>
+            </button>
+            <button
+              type="button"
+              data-prompt="Trí tuệ nhân tạo là gì?"
+              class="sample-btn rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs transition hover:border-indigo-500/50 hover:bg-slate-800/60"
+            >
+              <div class="font-medium text-indigo-300">Bách khoa Wikipedia</div>
+              <div class="mt-1 text-slate-400">Trí tuệ nhân tạo là gì?</div>
+            </button>
+            <button
+              type="button"
+              data-prompt="Machine learning"
+              class="sample-btn rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs transition hover:border-indigo-500/50 hover:bg-slate-800/60"
+            >
+              <div class="font-medium text-indigo-300">Tài liệu học thuật</div>
+              <div class="mt-1 text-slate-400">Machine learning</div>
+            </button>
+            <button
+              type="button"
+              data-prompt="Lịch sử Việt Nam"
+              class="sample-btn rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs transition hover:border-indigo-500/50 hover:bg-slate-800/60"
+            >
+              <div class="font-medium text-indigo-300">Tra cứu đa nguồn</div>
+              <div class="mt-1 text-slate-400">Lịch sử Việt Nam</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Composer Footer -->
+    <footer class="shrink-0 border-t border-slate-800 bg-slate-900/80 px-4 py-3 backdrop-blur">
+      <div class="mx-auto max-w-3xl">
+        <!-- Source Filter Pills -->
+        <div class="mb-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="text-slate-500 mr-1">Nguồn:</span>
+          <button type="button" data-mode="all" class="mode-pill rounded-full border border-indigo-500/50 bg-indigo-500/20 px-2.5 py-0.5 font-medium text-indigo-200 transition">Tất cả</button>
+          <button type="button" data-mode="wiki" class="mode-pill rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 text-slate-300 transition hover:border-slate-500">Wikipedia</button>
+          <button type="button" data-mode="scholar" class="mode-pill rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 text-slate-300 transition hover:border-slate-500">Học thuật</button>
+          <button type="button" data-mode="media" class="mode-pill rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 text-slate-300 transition hover:border-slate-500">Ảnh &amp; Video</button>
+        </div>
+
+        <form id="chatForm" class="flex items-end gap-2">
+          <textarea
+            id="userInput"
+            rows="1"
+            placeholder="Nhập câu hỏi hoặc từ khóa cần tìm kiếm..."
+            class="max-h-36 flex-1 resize-none rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          ></textarea>
+          <button
+            id="sendBtn"
+            type="submit"
+            class="shrink-0 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Tìm kiếm
+          </button>
+        </form>
+      </div>
+    </footer>
+  </div>
+
+  </div>
+
+  <!-- Full-Screen Admin Page (shown when logging in as admin) -->
+  <div id="adminPage" class="hidden min-h-screen w-full bg-slate-950 text-slate-100">
+    <header class="border-b border-slate-800 bg-slate-900/80 px-4 py-4 backdrop-blur">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-600 text-sm font-bold text-white shadow shadow-amber-600/30">
+            AD
+          </div>
+          <div>
+            <h1 class="text-base font-semibold text-white">Trang quản lý riêng — AI CHATBOT</h1>
+            <p class="text-xs text-slate-400">Chủ sở hữu: <span class="font-medium text-amber-300">Huynh Hoang Tam</span></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="adminBackBtn"
+            type="button"
+            class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+          >
+            ← Quay lại AI CHATBOT
+          </button>
+          <button
+            id="adminRefreshBtn"
+            type="button"
+            class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+          >
+            Làm mới
+          </button>
+          <button
+            id="adminLogoutBtn"
+            type="button"
+            class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
+          >
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-5xl px-4 py-8 space-y-6">
+      <div id="adminToast" class="hidden rounded-xl border px-4 py-3 text-xs"></div>
+
+      <!-- Stats Cards -->
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div class="text-xs text-slate-400">Tổng người đăng ký</div>
+          <div id="statTotalUsers" class="mt-2 text-3xl font-bold text-emerald-400">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div class="text-xs text-slate-400">Tổng lượt tìm kiếm đã lưu</div>
+          <div id="statTotalSearches" class="mt-2 text-3xl font-bold text-indigo-400">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div class="text-xs text-slate-400">Vai trò hiện tại</div>
+          <div class="mt-2 text-lg font-semibold text-amber-300">Quản trị viên (Admin)</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input
+          id="adminFilterInput"
+          type="text"
+          placeholder="Tìm theo tên hoặc tài khoản..."
+          class="w-full max-w-xs rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+        />
+        <div class="flex flex-wrap gap-2">
+          <button
+            id="adminExportCsvBtn"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+          >
+            Xuất file CSV
+          </button>
+          <button
+            id="adminTogglePassBtn"
+            type="button"
+            class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20"
+          >
+            Đổi mật khẩu Admin
+          </button>
+        </div>
+      </div>
+
+      <!-- Change Admin Password Form -->
+      <form id="adminChangePassForm" class="hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="newAdminPassInput"
+            type="password"
+            placeholder="Mật khẩu admin mới (tối thiểu 4 ký tự)"
+            class="flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-amber-500"
+          >
+            Lưu mật khẩu
+          </button>
+        </div>
+      </form>
+
+      <!-- Users Table -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/70">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 bg-slate-900 text-[11px] uppercase tracking-wider text-slate-400">
+            <tr>
+              <th class="px-4 py-3 font-medium">Tên hiển thị</th>
+              <th class="px-4 py-3 font-medium">Tài khoản</th>
+              <th class="px-4 py-3 font-medium">Ngày đăng ký</th>
+              <th class="px-4 py-3 font-medium text-center">Lượt tìm kiếm</th>
+              <th class="px-4 py-3 font-medium text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersTableBody" class="divide-y divide-slate-800/70 text-slate-300">
+            <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Chưa có người dùng nào đăng ký.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="text-[11px] text-slate-500">
+        Lưu ý: Danh sách này thống kê tài khoản được đăng ký trên trình duyệt/thiết bị hiện tại (<code class="rounded bg-slate-800 px-1 text-slate-300">localStorage</code>).
+      </p>
+    </main>
+  </div>
+
+  <!-- Auth Modal (Login / Register) -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 id="authModalTitle" class="text-base font-semibold text-white">Đăng nhập</h2>
+        <button id="closeAuthBtn" type="button" class="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-white">
+          Đóng
+        </button>
+      </div>
+
+      <!-- Mode Switch Tabs -->
+      <div class="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1 text-xs">
+        <button id="tabLoginBtn" type="button" class="rounded-lg bg-indigo-600 py-1.5 font-medium text-white transition">
+          Đăng nhập
+        </button>
+        <button id="tabRegisterBtn" type="button" class="rounded-lg py-1.5 font-medium text-slate-400 transition hover:text-white">
+          Đăng ký
+        </button>
+      </div>
+
+      <div id="authFeedback" class="mt-3 hidden rounded-lg border px-3 py-2 text-xs"></div>
+
+      <!-- Login / Register Form -->
+      <form id="authForm" class="mt-4 space-y-3">
+        <div id="nameFieldWrap" class="hidden">
+          <label for="authNameInput" class="block text-xs font-medium text-slate-300">Tên hiển thị</label>
+          <input
+            id="authNameInput"
+            type="text"
+            class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          />
+        </div>
+        <div>
+          <label for="authUserInput" class="block text-xs font-medium text-slate-300">Email hoặc tên đăng nhập</label>
+          <input
+            id="authUserInput"
+            type="text"
+            placeholder="ban@example.com"
+            required
+            class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          />
+        </div>
+        <div>
+          <label for="authPassInput" class="block text-xs font-medium text-slate-300">Mật khẩu</label>
+          <input
+            id="authPassInput"
+            type="password"
+            placeholder="Tối thiểu 4 ký tự"
+            required
+            class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          />
+        </div>
+        <button
+          id="authSubmitBtn"
+          type="submit"
+          class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+        >
+          Đăng nhập
+        </button>
+      </form>
+
+      <!-- Account Info View (when already logged in) -->
+      <div id="accountView" class="mt-4 hidden space-y-3">
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-4 text-center">
+          <div id="accountAvatar" class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600/20 text-lg font-bold text-indigo-300 ring-1 ring-indigo-500/30">
+            U
+          </div>
+          <div id="accountDisplayName" class="mt-2.5 text-sm font-semibold text-white"></div>
+          <div id="accountUsername" class="text-xs text-slate-400"></div>
+        </div>
+        <button
+          id="logoutModalBtn"
+          type="button"
+          class="w-full rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
+        >
+          Đăng xuất
+        </button>
+      </div>
+
+      <p class="mt-4 text-center text-[10px] text-slate-500">
+        Tài khoản được lưu cục bộ trên trình duyệt của thiết bị này.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const messagesList = document.getElementById("messagesList");
+      const welcomeState = document.getElementById("welcomeState");
+      const chatContainer = document.getElementById("chatContainer");
+      const chatForm = document.getElementById("chatForm");
+      const userInput = document.getElementById("userInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const historyList = document.getElementById("historyList");
+      const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+      const clearHistoryHeaderBtn = document.getElementById("clearHistoryHeaderBtn");
+      const statusBanner = document.getElementById("statusBanner");
+
+      const newChatSidebarBtn = document.getElementById("newChatSidebarBtn");
+      const newChatMobileBtn = document.getElementById("newChatMobileBtn");
+      const authHeaderBtn = document.getElementById("authHeaderBtn");
+      const sidebarUserCard = document.getElementById("sidebarUserCard");
+      const sidebarUserName = document.getElementById("sidebarUserName");
+      const sidebarUserEmail = document.getElementById("sidebarUserEmail");
+      const sidebarLogoutBtn = document.getElementById("sidebarLogoutBtn");
+
+      const authModal = document.getElementById("authModal");
+      const authModalTitle = document.getElementById("authModalTitle");
+      const closeAuthBtn = document.getElementById("closeAuthBtn");
+      const tabLoginBtn = document.getElementById("tabLoginBtn");
+      const tabRegisterBtn = document.getElementById("tabRegisterBtn");
+      const authFeedback = document.getElementById("authFeedback");
+      const authForm = document.getElementById("authForm");
+      const nameFieldWrap = document.getElementById("nameFieldWrap");
+      const authNameInput = document.getElementById("authNameInput");
+      const authUserInput = document.getElementById("authUserInput");
+      const authPassInput = document.getElementById("authPassInput");
+      const authSubmitBtn = document.getElementById("authSubmitBtn");
+      const accountView = document.getElementById("accountView");
+      const accountAvatar = document.getElementById("accountAvatar");
+      const accountDisplayName = document.getElementById("accountDisplayName");
+      const accountUsername = document.getElementById("accountUsername");
+      const logoutModalBtn = document.getElementById("logoutModalBtn");
+
+      const USERS_KEY = "aichatbot_users";
+      const SESSION_KEY = "aichatbot_session";
+      const HISTORY_PREFIX = "aichatbot_history_";
+      let authMode = "login";
+      let memoryUsers = {};
+      let currentUser = null;
+
+      let currentMode = "all";
+      let isLoading = false;
+      let searchHistory = [];
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function stripHtmlTags(html) {
+        return String(html || "").replace(/<[^>]*>/g, "");
+      }
+
+      function showBanner(msg, type) {
+        statusBanner.textContent = msg;
+        statusBanner.className = "shrink-0 border-b px-4 py-2 text-center text-xs";
+        if (type === "error") {
+          statusBanner.classList.add("border-rose-500/30", "bg-rose-500/10", "text-rose-200");
+        } else if (type === "success") {
+          statusBanner.classList.add("border-emerald-500/30", "bg-emerald-500/10", "text-emerald-200");
+        } else {
+          statusBanner.classList.add("border-amber-500/30", "bg-amber-500/10", "text-amber-200");
+        }
+      }
+
+      function renderHistory() {
+        historyList.innerHTML = "";
+        if (searchHistory.length === 0) {
+          historyList.innerHTML = '<div class="px-2 py-2 text-[11px] text-slate-500">Chưa có tìm kiếm nào.</div>';
+          return;
+        }
+        searchHistory.slice(0, 12).forEach(function (q) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-300 transition hover:bg-slate-800 hover:text-white";
+          btn.textContent = q;
+          btn.addEventListener("click", function () {
+            handleSearch(q);
+          });
+          historyList.appendChild(btn);
+        });
+      }
+
+      function appendMessage(role, htmlContent, sources) {
+        if (welcomeState && !welcomeState.classList.contains("hidden")) {
+          welcomeState.classList.add("hidden");
+        }
+
+        const wrapper = document.createElement("div");
+        wrapper.className = role === "user" ? "flex justify-end" : "flex justify-start";
+
+        const bubble = document.createElement("div");
+        bubble.className = role === "user"
+          ? "max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 px-4 py-3 text-sm text-white shadow"
+          : "max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100 shadow";
+
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "prose-msg leading-relaxed";
+        contentDiv.innerHTML = htmlContent;
+        bubble.appendChild(contentDiv);
+
+        if (sources && sources.length > 0) {
+          const srcBox = document.createElement("div");
+          srcBox.className = "mt-3 border-t border-slate-800 pt-2.5";
+          const label = document.createElement("div");
+          label.className = "mb-1.5 text-[11px] font-medium text-slate-400";
+          label.textContent = "Nguồn & Liên kết tra cứu nhanh:";
+          srcBox.appendChild(label);
+
+          const chips = document.createElement("div");
+          chips.className = "flex flex-wrap gap-1.5";
+          sources.forEach(function (src) {
+            const a = document.createElement("a");
+            a.href = src.uri;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.className = "inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-indigo-300 transition hover:border-indigo-500 hover:text-indigo-200";
+            a.textContent = src.title;
+            chips.appendChild(a);
+          });
+          srcBox.appendChild(chips);
+          bubble.appendChild(srcBox);
+        }
+
+        wrapper.appendChild(bubble);
+        messagesList.appendChild(wrapper);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        return wrapper;
+      }
+
+      function appendLoading() {
+        const wrapper = document.createElement("div");
+        wrapper.className = "flex justify-start";
+        wrapper.innerHTML = '<div class="rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-400">Đang tìm kiếm và tổng hợp thông tin...</div>';
+        messagesList.appendChild(wrapper);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        return wrapper;
+      }
+
+      function isCreatorQuestion(q) {
+        const lower = q.toLowerCase();
+        return (
+          (lower.includes("ai") && (lower.includes("tạo ra") || lower.includes("làm ra") || lower.includes("viết ra") || lower.includes("chủ sở hữu"))) ||
+          lower.includes("who made you") ||
+          lower.includes("who created you") ||
+          lower.includes("người tạo")
+        );
+      }
+
+      function rebuildAbstract(invertedIndex) {
+        if (!invertedIndex || typeof invertedIndex !== "object") return "";
+        const words = [];
+        Object.keys(invertedIndex).forEach(function (word) {
+          const positions = invertedIndex[word];
+          if (Array.isArray(positions)) {
+            positions.forEach(function (pos) {
+              words[pos] = word;
+            });
+          }
+        });
+        return words.filter(Boolean).join(" ").trim();
+      }
+
+      async function searchWikipedia(lang, query) {
+        try {
+          const url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=3&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=4&format=json&origin=*&gsrsearch=" + encodeURIComponent(query);
+          const res = await fetch(url);
+          if (!res.ok) return [];
+          const data = await res.json();
+          const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+          pages.sort(function (a, b) { return (a.index || 99) - (b.index || 99); });
+          return pages.map(function (page) {
+            const extract = String(page.extract || "").replace(/\s+/g, " ").trim();
+            return {
+              lang: lang.toUpperCase(),
+              title: page.title || "",
+              extract: extract,
+              uri: page.fullurl || ("https://" + lang + ".wikipedia.org/wiki/" + encodeURIComponent(String(page.title || "").replace(/ /g, "_")))
+            };
+          }).filter(function (item) { return item.title && item.extract; });
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function searchOpenAlex(query) {
+        try {
+          const url = "https://api.openalex.org/works?per-page=3&search=" + encodeURIComponent(query);
+          const res = await fetch(url);
+          if (!res.ok) return [];
+          const data = await res.json();
+          const list = (data && data.results) ? data.results : [];
+          return list.map(function (w) {
+            const year = w.publication_year ? " (" + w.publication_year + ")" : "";
+            const abs = rebuildAbstract(w.abstract_inverted_index);
+            const shortAbs = abs.length > 260 ? abs.slice(0, 260).replace(/\s+\S*$/, "") + "..." : abs;
+            const authors = Array.isArray(w.authorships)
+              ? w.authorships.slice(0, 2).map(function (a) { return a.author && a.author.display_name ? a.author.display_name : ""; }).filter(Boolean).join(", ")
+              : "";
+            return {
+              title: (w.title || "Tài liệu học thuật") + year,
+              authors: authors,
+              abstract: shortAbs,
+              uri: w.doi || w.id || "https://openalex.org"
+            };
+          });
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function synthesizeAnswer(query, viWiki, enWiki, scholar) {
+        const blocks = [];
+        const sources = [];
+        const primaryWiki = viWiki.length > 0 ? viWiki : enWiki;
+
+        if (primaryWiki.length > 0) {
+          const top = primaryWiki[0];
+          sources.push({ title: "[1] Wikipedia " + top.lang + ": " + top.title, uri: top.uri });
+          blocks.push("<p>" + escapeHtml(top.extract) + " <span class=\"text-indigo-300 font-medium\">[1]</span></p>");
+
+          if (primaryWiki.length > 1) {
+            const relatedItems = [];
+            primaryWiki.slice(1, 3).forEach(function (item) {
+              const idx = sources.length + 1;
+              sources.push({ title: "[" + idx + "] Wikipedia " + item.lang + ": " + item.title, uri: item.uri });
+              const firstSentence = item.extract.split(/(?<=[.!?])\s+/)[0] || item.extract;
+              relatedItems.push("<strong>" + escapeHtml(item.title) + ":</strong> " + escapeHtml(firstSentence) + " <span class=\"text-indigo-300 font-medium\">[" + idx + "]</span>");
+            });
+            blocks.push("<p><strong>Thông tin mở rộng từ các nguồn liên quan:</strong></p>");
+            relatedItems.forEach(function (line) {
+              blocks.push("<p>• " + line + "</p>");
+            });
+          }
+
+          if (viWiki.length > 0 && enWiki.length > 0 && enWiki[0].title.toLowerCase() !== viWiki[0].title.toLowerCase()) {
+            const enIdx = sources.length + 1;
+            sources.push({ title: "[" + enIdx + "] Wikipedia EN: " + enWiki[0].title, uri: enWiki[0].uri });
+            const enFirst = enWiki[0].extract.split(/(?<=[.!?])\s+/)[0] || "";
+            if (enFirst) {
+              blocks.push("<p><strong>Góc nhìn quốc tế (" + escapeHtml(enWiki[0].title) + "):</strong> " + escapeHtml(enFirst) + " <span class=\"text-indigo-300 font-medium\">[" + enIdx + "]</span></p>");
+            }
+          }
+        }
+
+        if (scholar.length > 0) {
+          blocks.push("<p><strong>Tổng hợp từ tài liệu học thuật:</strong></p>");
+          scholar.forEach(function (item) {
+            const idx = sources.length + 1;
+            sources.push({ title: "[" + idx + "] Học thuật: " + item.title, uri: item.uri });
+            const meta = item.authors ? " — <em>" + escapeHtml(item.authors) + "</em>" : "";
+            const detail = item.abstract ? "<br><span class=\"text-slate-300 text-xs\">" + escapeHtml(item.abstract) + "</span>" : "";
+            blocks.push("<p>• <strong>" + escapeHtml(item.title) + "</strong>" + meta + " <span class=\"text-indigo-300 font-medium\">[" + idx + "]</span>" + detail + "</p>");
+          });
+        }
+
+        if (blocks.length === 0) {
+          blocks.push("<p>Chưa lấy được nội dung tóm tắt trực tiếp cho <strong>\"" + escapeHtml(query) + "\"</strong> từ các kho dữ liệu mở. Bạn có thể mở nhanh các nguồn bên dưới để xem đầy đủ:</p>");
+        }
+
+        return { blocks: blocks, sources: sources };
+      }
+
+      async function handleSearch(text) {
+        const query = text.trim();
+        if (!query || isLoading) return;
+
+        isLoading = true;
+        sendBtn.disabled = true;
+        userInput.value = "";
+        userInput.style.height = "auto";
+
+        if (searchHistory[0] !== query) {
+          searchHistory.unshift(query);
+          renderHistory();
+        }
+
+        appendMessage("user", escapeHtml(query));
+
+        if (isCreatorQuestion(query)) {
+          appendMessage(
+            "model",
+            "<p>Trợ lý <strong>AI CHATBOT</strong> này được tạo bởi <strong>Huynh Hoang Tam</strong>.</p>"
+          );
+          isLoading = false;
+          sendBtn.disabled = false;
+          userInput.focus();
+          return;
+        }
+
+        const loadingEl = appendLoading();
+        const needWiki = currentMode === "all" || currentMode === "wiki";
+        const needScholar = currentMode === "all" || currentMode === "scholar";
+
+        const [viWiki, enWiki, scholar] = await Promise.all([
+          needWiki ? searchWikipedia("vi", query) : Promise.resolve([]),
+          needWiki ? searchWikipedia("en", query) : Promise.resolve([]),
+          needScholar ? searchOpenAlex(query) : Promise.resolve([])
+        ]);
+        loadingEl.remove();
+
+        const synth = synthesizeAnswer(query, viWiki, enWiki, scholar);
+        const blocks = synth.blocks;
+        const sources = synth.sources;
+
+        if (currentMode === "all" || currentMode === "wiki") {
+          sources.push({ title: "Tìm thêm trên Google", uri: "https://www.google.com/search?q=" + encodeURIComponent(query) });
+        }
+        if (currentMode === "all" || currentMode === "scholar") {
+          sources.push({ title: "Google Scholar", uri: "https://scholar.google.com/scholar?q=" + encodeURIComponent(query) });
+        }
+        if (currentMode === "all" || currentMode === "media") {
+          sources.push({ title: "Google Hình ảnh", uri: "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query) });
+          sources.push({ title: "Video YouTube", uri: "https://www.youtube.com/results?search_query=" + encodeURIComponent(query) });
+        }
+
+        appendMessage("model", blocks.join(""), sources);
+        isLoading = false;
+        sendBtn.disabled = false;
+        userInput.focus();
+      }
+
+      function resetChat() {
+        Array.from(messagesList.children).forEach(function (child) {
+          if (child !== welcomeState) child.remove();
+        });
+        if (welcomeState) welcomeState.classList.remove("hidden");
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        document.querySelectorAll(".mode-pill").forEach(function (pill) {
+          const active = pill.getAttribute("data-mode") === mode;
+          pill.className = active
+            ? "mode-pill rounded-full border border-indigo-500/50 bg-indigo-500/20 px-2.5 py-0.5 font-medium text-indigo-200 transition"
+            : "mode-pill rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 text-slate-300 transition hover:border-slate-500";
+        });
+      }
+
+      chatForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        handleSearch(userInput.value);
+      });
+
+      userInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          handleSearch(userInput.value);
+        }
+      });
+
+      userInput.addEventListener("input", function () {
+        this.style.height = "auto";
+        this.style.height = Math.min(this.scrollHeight, 144) + "px";
+      });
+
+      document.querySelectorAll(".sample-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const prompt = this.getAttribute("data-prompt") || "";
+          if (prompt) handleSearch(prompt);
+        });
+      });
+
+      document.querySelectorAll(".mode-pill").forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          setMode(this.getAttribute("data-mode") || "all");
+        });
+      });
+
+      newChatSidebarBtn.addEventListener("click", resetChat);
+      newChatMobileBtn.addEventListener("click", resetChat);
+      function clearAllHistory() {
+        searchHistory = [];
+        renderHistory();
+        resetChat();
+        showBanner("Đã xóa toàn bộ lịch sử tìm kiếm.", "success");
+      }
+      clearHistoryBtn.addEventListener("click", clearAllHistory);
+      clearHistoryHeaderBtn.addEventListener("click", clearAllHistory);
+
+      // ---- Auth (localStorage with in-memory fallback) ----
+      function loadUsers() {
+        try {
+          const raw = localStorage.getItem(USERS_KEY);
+          return raw ? JSON.parse(raw) : memoryUsers;
+        } catch (e) {
+          return memoryUsers;
+        }
+      }
+
+      function saveUsers(users) {
+        memoryUsers = users;
+        try {
+          localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        } catch (e) {}
+      }
+
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveSession(user) {
+        currentUser = user;
+        try {
+          if (user) {
+            localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+          } else {
+            localStorage.removeItem(SESSION_KEY);
+          }
+        } catch (e) {}
+      }
+
+      function historyStorageKey() {
+        return HISTORY_PREFIX + (currentUser ? currentUser.username : "guest");
+      }
+
+      function persistHistory() {
+        try {
+          localStorage.setItem(historyStorageKey(), JSON.stringify(searchHistory.slice(0, 20)));
+        } catch (e) {}
+      }
+
+      function restoreHistory() {
+        try {
+          const raw = localStorage.getItem(historyStorageKey());
+          searchHistory = raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          searchHistory = [];
+        }
+        renderHistory();
+      }
+
+      function setAuthFeedback(msg, type) {
+        if (!msg) {
+          authFeedback.className = "mt-3 hidden";
+          authFeedback.textContent = "";
+          return;
+        }
+        authFeedback.className = "mt-3 rounded-lg border px-3 py-2 text-xs";
+        if (type === "error") {
+          authFeedback.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-200");
+        } else {
+          authFeedback.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-200");
+        }
+        authFeedback.textContent = msg;
+      }
+
+      function setAuthTab(mode) {
+        authMode = mode;
+        setAuthFeedback("", "success");
+        if (mode === "register") {
+          authModalTitle.textContent = "Đăng ký tài khoản";
+          tabRegisterBtn.className = "rounded-lg bg-indigo-600 py-1.5 font-medium text-white transition";
+          tabLoginBtn.className = "rounded-lg py-1.5 font-medium text-slate-400 transition hover:text-white";
+          nameFieldWrap.classList.remove("hidden");
+          authSubmitBtn.textContent = "Tạo tài khoản";
+        } else {
+          authModalTitle.textContent = "Đăng nhập";
+          tabLoginBtn.className = "rounded-lg bg-indigo-600 py-1.5 font-medium text-white transition";
+          tabRegisterBtn.className = "rounded-lg py-1.5 font-medium text-slate-400 transition hover:text-white";
+          nameFieldWrap.classList.add("hidden");
+          authSubmitBtn.textContent = "Đăng nhập";
+        }
+      }
+
+      function updateAuthUI() {
+        if (currentUser) {
+          authHeaderBtn.textContent = currentUser.name;
+          authHeaderBtn.className = "rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/25";
+          sidebarUserCard.classList.remove("hidden");
+          sidebarUserName.textContent = currentUser.name;
+          sidebarUserEmail.textContent = currentUser.username;
+        } else {
+          authHeaderBtn.textContent = "Đăng nhập";
+          authHeaderBtn.className = "rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500";
+          sidebarUserCard.classList.add("hidden");
+        }
+      }
+
+      function openAuthModal() {
+        setAuthFeedback("", "success");
+        if (currentUser) {
+          authModalTitle.textContent = "Tài khoản của bạn";
+          tabLoginBtn.parentElement.classList.add("hidden");
+          authForm.classList.add("hidden");
+          accountView.classList.remove("hidden");
+          accountAvatar.textContent = (currentUser.name || "U").charAt(0).toUpperCase();
+          accountDisplayName.textContent = currentUser.name;
+          accountUsername.textContent = currentUser.username;
+        } else {
+          tabLoginBtn.parentElement.classList.remove("hidden");
+          authForm.classList.remove("hidden");
+          accountView.classList.add("hidden");
+          setAuthTab("login");
+        }
+        authModal.classList.remove("hidden");
+        authModal.classList.add("flex");
+      }
+
+      function closeAuthModal() {
+        authModal.classList.add("hidden");
+        authModal.classList.remove("flex");
+      }
+
+      function handleLogout() {
+        saveSession(null);
+        updateAuthUI();
+        restoreHistory();
+        closeAuthModal();
+        showBanner("Đã đăng xuất khỏi tài khoản.", "success");
+      }
+
+      // Hook history persistence into existing renderHistory
+      const origRenderHistory = renderHistory;
+      renderHistory = function () {
+        origRenderHistory();
+        persistHistory();
+      };
+
+      authHeaderBtn.addEventListener("click", openAuthModal);
+      closeAuthBtn.addEventListener("click", closeAuthModal);
+      tabLoginBtn.addEventListener("click", function () { setAuthTab("login"); });
+      tabRegisterBtn.addEventListener("click", function () { setAuthTab("register"); });
+      logoutModalBtn.addEventListener("click", handleLogout);
+      sidebarLogoutBtn.addEventListener("click", handleLogout);
+
+      authForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const username = authUserInput.value.trim().toLowerCase();
+        const password = authPassInput.value;
+        const displayName = authNameInput.value.trim();
+
+        if (!username) {
+          setAuthFeedback("Vui lòng nhập email hoặc tên đăng nhập.", "error");
+          return;
+        }
+        if (password.length < 4) {
+          setAuthFeedback("Mật khẩu phải có ít nhất 4 ký tự.", "error");
+          return;
+        }
+
+        const users = loadUsers();
+        if (authMode === "register") {
+          if (username === "admin") {
+            setAuthFeedback("Tên đăng nhập 'admin' được dành riêng cho quản trị viên.", "error");
+            return;
+          }
+          if (users[username]) {
+            setAuthFeedback("Tài khoản này đã tồn tại. Vui lòng chuyển sang Đăng nhập.", "error");
+            return;
+          }
+          const name = displayName || username.split("@")[0];
+          users[username] = { name: name, username: username, password: password, createdAt: new Date().toLocaleString("vi-VN") };
+          saveUsers(users);
+          saveSession({ name: name, username: username, role: "user" });
+          updateAuthUI();
+          restoreHistory();
+          authForm.reset();
+          setAuthFeedback("Đăng ký thành công!", "success");
+          showBanner("Chào mừng " + name + "! Đã tạo tài khoản và đăng nhập.", "success");
+          setTimeout(closeAuthModal, 500);
+        } else {
+          // Check Admin login
+          if (username === "admin" && password === getAdminPass()) {
+            saveSession({ name: "Huynh Hoang Tam (Admin)", username: "admin", role: "admin" });
+            updateAuthUI();
+            restoreHistory();
+            authForm.reset();
+            closeAuthModal();
+            showAdminPage();
+            return;
+          }
+          const found = users[username];
+          if (!found || found.password !== password) {
+            setAuthFeedback("Sai tài khoản hoặc mật khẩu (nếu chưa có hãy bấm Đăng ký).", "error");
+            return;
+          }
+          saveSession({ name: found.name, username: found.username, role: "user" });
+          updateAuthUI();
+          restoreHistory();
+          authForm.reset();
+          setAuthFeedback("Đăng nhập thành công!", "success");
+          showBanner("Đã đăng nhập với tên " + found.name + ".", "success");
+          setTimeout(closeAuthModal, 400);
+        }
+      });
+
+      // ---- Admin Full-Screen View Logic ----
+      const ADMIN_PASS_KEY = "aichatbot_admin_pin";
+      const DEFAULT_ADMIN_PASS = "admin123";
+      const appShell = document.getElementById("appShell");
+      const adminPage = document.getElementById("adminPage");
+      const adminBackBtn = document.getElementById("adminBackBtn");
+      const adminRefreshBtn = document.getElementById("adminRefreshBtn");
+      const adminLogoutBtn = document.getElementById("adminLogoutBtn");
+      const adminToast = document.getElementById("adminToast");
+      const statTotalUsers = document.getElementById("statTotalUsers");
+      const statTotalSearches = document.getElementById("statTotalSearches");
+      const adminFilterInput = document.getElementById("adminFilterInput");
+      const adminUsersTableBody = document.getElementById("adminUsersTableBody");
+      const adminExportCsvBtn = document.getElementById("adminExportCsvBtn");
+      const adminTogglePassBtn = document.getElementById("adminTogglePassBtn");
+      const adminChangePassForm = document.getElementById("adminChangePassForm");
+      const newAdminPassInput = document.getElementById("newAdminPassInput");
+      let memoryAdminPass = DEFAULT_ADMIN_PASS;
+
+      function getAdminPass() {
+        try {
+          return localStorage.getItem(ADMIN_PASS_KEY) || memoryAdminPass;
+        } catch (e) {
+          return memoryAdminPass;
+        }
+      }
+
+      function saveAdminPass(pass) {
+        memoryAdminPass = pass;
+        try {
+          localStorage.setItem(ADMIN_PASS_KEY, pass);
+        } catch (e) {}
+      }
+
+      function showAdminToast(msg, type) {
+        adminToast.textContent = msg;
+        adminToast.className = "rounded-xl border px-4 py-3 text-xs";
+        if (type === "error") {
+          adminToast.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-200");
+        } else {
+          adminToast.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-200");
+        }
+      }
+
+      function getUserSearchCount(username) {
+        try {
+          const raw = localStorage.getItem(HISTORY_PREFIX + username);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr.length : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function renderAdminPage() {
+        const usersObj = loadUsers();
+        const allUsers = Object.values(usersObj || {});
+        const keyword = adminFilterInput.value.trim().toLowerCase();
+        const filtered = keyword
+          ? allUsers.filter(function (u) {
+              return String(u.name || "").toLowerCase().includes(keyword) ||
+                     String(u.username || "").toLowerCase().includes(keyword);
+            })
+          : allUsers;
+
+        let totalSearches = getUserSearchCount("guest");
+        allUsers.forEach(function (u) {
+          totalSearches += getUserSearchCount(u.username);
+        });
+
+        statTotalUsers.textContent = String(allUsers.length);
+        statTotalSearches.textContent = String(totalSearches);
+
+        adminUsersTableBody.innerHTML = "";
+        if (filtered.length === 0) {
+          adminUsersTableBody.innerHTML =
+            '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">' +
+            (keyword ? "Không tìm thấy tài khoản khớp từ khóa." : "Chưa có người dùng nào đăng ký.") +
+            '</td></tr>';
+          return;
+        }
+
+        filtered.forEach(function (u) {
+          const count = getUserSearchCount(u.username);
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-slate-800/40";
+          tr.innerHTML =
+            '<td class="px-4 py-3 font-medium text-white">' + escapeHtml(u.name || "") + '</td>' +
+            '<td class="px-4 py-3 text-slate-300">' + escapeHtml(u.username || "") + '</td>' +
+            '<td class="px-4 py-3 text-slate-400">' + escapeHtml(u.createdAt || "Không rõ") + '</td>' +
+            '<td class="px-4 py-3 text-center font-medium text-indigo-300">' + count + '</td>' +
+            '<td class="px-4 py-3 text-right"></td>';
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 transition hover:bg-rose-500/20";
+          delBtn.textContent = "Xóa";
+          delBtn.addEventListener("click", function () {
+            const latest = loadUsers();
+            delete latest[u.username];
+            saveUsers(latest);
+            try { localStorage.removeItem(HISTORY_PREFIX + u.username); } catch (e) {}
+            showAdminToast("Đã xóa tài khoản " + (u.name || u.username) + ".", "success");
+            renderAdminPage();
+          });
+
+          tr.lastElementChild.appendChild(delBtn);
+          adminUsersTableBody.appendChild(tr);
+        });
+      }
+
+      function showAdminPage() {
+        appShell.classList.add("hidden");
+        adminPage.classList.remove("hidden");
+        adminToast.classList.add("hidden");
+        adminChangePassForm.classList.add("hidden");
+        renderAdminPage();
+      }
+
+      function hideAdminPage() {
+        adminPage.classList.add("hidden");
+        appShell.classList.remove("hidden");
+      }
+
+      adminBackBtn.addEventListener("click", hideAdminPage);
+      adminRefreshBtn.addEventListener("click", function () {
+        renderAdminPage();
+        showAdminToast("Đã làm mới dữ liệu thống kê.", "success");
+      });
+      adminLogoutBtn.addEventListener("click", function () {
+        hideAdminPage();
+        handleLogout();
+      });
+      adminFilterInput.addEventListener("input", renderAdminPage);
+      adminTogglePassBtn.addEventListener("click", function () {
+        adminChangePassForm.classList.toggle("hidden");
+        newAdminPassInput.value = "";
+      });
+      adminChangePassForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const nextPass = newAdminPassInput.value.trim();
+        if (nextPass.length < 4) {
+          showAdminToast("Mật khẩu mới phải có ít nhất 4 ký tự.", "error");
+          return;
+        }
+        saveAdminPass(nextPass);
+        adminChangePassForm.classList.add("hidden");
+        showAdminToast("Đã cập nhật mật khẩu Admin thành công.", "success");
+      });
+      adminExportCsvBtn.addEventListener("click", function () {
+        const usersList = Object.values(loadUsers() || {});
+        const rows = [["Ten hien thi", "Tai khoan", "Ngay dang ky", "So luot tim kiem"]];
+        usersList.forEach(function (u) {
+          rows.push([
+            '"' + String(u.name || "").replace(/"/g, '""') + '"',
+            '"' + String(u.username || "").replace(/"/g, '""') + '"',
+            '"' + String(u.createdAt || "").replace(/"/g, '""') + '"',
+            String(getUserSearchCount(u.username))
+          ]);
+        });
+        const csv = rows.map(function (r) { return r.join(","); }).join("\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "danh-sach-dang-ky.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      // Clicking account header button while logged in as admin opens Admin Page directly
+      const origOpenAuthModal = openAuthModal;
+      openAuthModal = function () {
+        if (currentUser && currentUser.role === "admin") {
+          showAdminPage();
+          return;
+        }
+        origOpenAuthModal();
+      };
+      authHeaderBtn.removeEventListener("click", origOpenAuthModal);
+      authHeaderBtn.addEventListener("click", function () { openAuthModal(); });
+
+      currentUser = loadSession();
+      updateAuthUI();
+      restoreHistory();
+      if (currentUser && currentUser.role === "admin") {
+        showAdminPage();
+      }
+    })();
+  </script>
+</body>
+</html>

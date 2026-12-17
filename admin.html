@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý tài khoản — AI CHATBOT (Huynh Hoang Tam)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <!-- Top Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 px-4 py-4 backdrop-blur">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-600 text-sm font-bold text-white shadow shadow-amber-600/30">
+          AD
+        </div>
+        <div>
+          <h1 class="text-base font-semibold text-white">Trang quản lý riêng — AI CHATBOT</h1>
+          <p class="text-xs text-slate-400">Chủ sở hữu: <span class="font-medium text-amber-300">Huynh Hoang Tam</span></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="refreshBtn"
+          type="button"
+          class="hidden rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+        >
+          Làm mới
+        </button>
+        <button
+          id="lockBtn"
+          type="button"
+          class="hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
+        >
+          Khóa trang
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-4 py-8">
+    <!-- Status Toast -->
+    <div id="statusToast" class="mb-6 hidden rounded-xl border px-4 py-3 text-xs"></div>
+
+    <!-- PIN Lock Screen -->
+    <section id="lockScreen" class="mx-auto mt-10 max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-lg font-bold text-amber-300 ring-1 ring-amber-500/30">
+        PIN
+      </div>
+      <h2 class="text-center text-lg font-semibold text-white">Xác thực quản trị viên</h2>
+      <p class="mt-1.5 text-center text-xs text-slate-400">
+        Nhập mã PIN để xem thống kê và danh sách người đăng ký từ trang AI CHATBOT.
+      </p>
+
+      <div id="lockFeedback" class="mt-4 hidden rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-center text-xs text-rose-200"></div>
+
+      <form id="lockForm" class="mt-4 space-y-3">
+        <input
+          id="pinInput"
+          type="password"
+          placeholder="Nhập mã PIN quản trị"
+          required
+          class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+        />
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-500"
+        >
+          Mở khóa trang quản lý
+        </button>
+      </form>
+    </section>
+
+    <!-- Dashboard Screen -->
+    <section id="dashboardScreen" class="hidden space-y-6">
+      <!-- Stats Row -->
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div class="text-xs text-slate-400">Tổng người đăng ký</div>
+          <div id="statTotalUsers" class="mt-2 text-3xl font-bold text-emerald-400">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div class="text-xs text-slate-400">Tổng lượt tìm kiếm đã lưu</div>
+          <div id="statTotalSearches" class="mt-2 text-3xl font-bold text-indigo-400">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div class="text-xs text-slate-400">Phiên đang đăng nhập</div>
+          <div id="statActiveUser" class="mt-2 truncate text-lg font-semibold text-white">Chưa có</div>
+        </div>
+      </div>
+
+      <!-- Toolbar & Search -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input
+          id="filterInput"
+          type="text"
+          placeholder="Tìm theo tên hoặc email..."
+          class="w-full max-w-xs rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+        />
+        <div class="flex flex-wrap gap-2">
+          <button
+            id="exportCsvBtn"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+          >
+            Xuất file CSV
+          </button>
+          <button
+            id="toggleChangePinBtn"
+            type="button"
+            class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20"
+          >
+            Đổi mã PIN
+          </button>
+        </div>
+      </div>
+
+      <!-- Change PIN Box -->
+      <form id="changePinForm" class="hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="newPinInput"
+            type="password"
+            placeholder="Nhập mã PIN mới (tối thiểu 4 ký tự)"
+            class="flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-amber-500"
+          >
+            Lưu PIN mới
+          </button>
+        </div>
+      </form>
+
+      <!-- Users Table -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/70">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 bg-slate-900 text-[11px] uppercase tracking-wider text-slate-400">
+            <tr>
+              <th class="px-4 py-3 font-medium">Tên hiển thị</th>
+              <th class="px-4 py-3 font-medium">Tài khoản</th>
+              <th class="px-4 py-3 font-medium">Ngày đăng ký</th>
+              <th class="px-4 py-3 font-medium text-center">Lượt tìm kiếm</th>
+              <th class="px-4 py-3 font-medium text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody" class="divide-y divide-slate-800/70 text-slate-300">
+            <tr>
+              <td colspan="5" class="px-4 py-8 text-center text-slate-500">Chưa có người dùng nào đăng ký.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="text-[11px] text-slate-500">
+        Lưu ý: Khi đặt cả <code class="rounded bg-slate-800 px-1 text-slate-300">index.html</code> và <code class="rounded bg-slate-800 px-1 text-slate-300">admin.html</code> chung một thư mục trên cùng tên miền (Netlify / GitHub Pages), trang này sẽ tự đọc danh sách tài khoản được đăng ký trên trình duyệt/thiết bị hiện tại (<code class="rounded bg-slate-800 px-1 text-slate-300">localStorage</code>).
+      </p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const USERS_KEY = "aichatbot_users";
+      const SESSION_KEY = "aichatbot_session";
+      const HISTORY_PREFIX = "aichatbot_history_";
+      const ADMIN_PIN_KEY = "aichatbot_admin_pin";
+      const DEFAULT_ADMIN_PIN = "admin123";
+
+      const lockScreen = document.getElementById("lockScreen");
+      const dashboardScreen = document.getElementById("dashboardScreen");
+      const lockForm = document.getElementById("lockForm");
+      const pinInput = document.getElementById("pinInput");
+      const lockFeedback = document.getElementById("lockFeedback");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const lockBtn = document.getElementById("lockBtn");
+      const statusToast = document.getElementById("statusToast");
+
+      const statTotalUsers = document.getElementById("statTotalUsers");
+      const statTotalSearches = document.getElementById("statTotalSearches");
+      const statActiveUser = document.getElementById("statActiveUser");
+      const filterInput = document.getElementById("filterInput");
+      const usersTableBody = document.getElementById("usersTableBody");
+      const exportCsvBtn = document.getElementById("exportCsvBtn");
+      const toggleChangePinBtn = document.getElementById("toggleChangePinBtn");
+      const changePinForm = document.getElementById("changePinForm");
+      const newPinInput = document.getElementById("newPinInput");
+
+      let memoryPin = DEFAULT_ADMIN_PIN;
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function showToast(msg, type) {
+        statusToast.textContent = msg;
+        statusToast.className = "mb-6 rounded-xl border px-4 py-3 text-xs";
+        if (type === "error") {
+          statusToast.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-200");
+        } else {
+          statusToast.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-200");
+        }
+      }
+
+      function getAdminPin() {
+        try {
+          return localStorage.getItem(ADMIN_PIN_KEY) || memoryPin;
+        } catch (e) {
+          return memoryPin;
+        }
+      }
+
+      function saveAdminPin(pin) {
+        memoryPin = pin;
+        try {
+          localStorage.setItem(ADMIN_PIN_KEY, pin);
+        } catch (e) {}
+      }
+
+      function loadUsers() {
+        try {
+          const raw = localStorage.getItem(USERS_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveUsers(users) {
+        try {
+          localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        } catch (e) {}
+      }
+
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function getUserSearchCount(username) {
+        try {
+          const raw = localStorage.getItem(HISTORY_PREFIX + username);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr.length : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function renderDashboard() {
+        const usersObj = loadUsers();
+        const allUsers = Object.values(usersObj || {});
+        const keyword = filterInput.value.trim().toLowerCase();
+        const filtered = keyword
+          ? allUsers.filter(function (u) {
+              return String(u.name || "").toLowerCase().includes(keyword) ||
+                     String(u.username || "").toLowerCase().includes(keyword);
+            })
+          : allUsers;
+
+        let totalSearches = getUserSearchCount("guest");
+        allUsers.forEach(function (u) {
+          totalSearches += getUserSearchCount(u.username);
+        });
+
+        const session = loadSession();
+        statTotalUsers.textContent = String(allUsers.length);
+        statTotalSearches.textContent = String(totalSearches);
+        statActiveUser.textContent = session ? session.name : "Chưa đăng nhập";
+
+        usersTableBody.innerHTML = "";
+        if (filtered.length === 0) {
+          usersTableBody.innerHTML =
+            '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">' +
+            (keyword ? "Không tìm thấy tài khoản khớp từ khóa." : "Chưa có người dùng nào đăng ký.") +
+            '</td></tr>';
+          return;
+        }
+
+        filtered.forEach(function (u) {
+          const count = getUserSearchCount(u.username);
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-slate-800/40";
+          tr.innerHTML =
+            '<td class="px-4 py-3 font-medium text-white">' + escapeHtml(u.name || "") + '</td>' +
+            '<td class="px-4 py-3 text-slate-300">' + escapeHtml(u.username || "") + '</td>' +
+            '<td class="px-4 py-3 text-slate-400">' + escapeHtml(u.createdAt || "Không rõ") + '</td>' +
+            '<td class="px-4 py-3 text-center font-medium text-indigo-300">' + count + '</td>' +
+            '<td class="px-4 py-3 text-right"></td>';
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 transition hover:bg-rose-500/20";
+          delBtn.textContent = "Xóa";
+          delBtn.addEventListener("click", function () {
+            const latest = loadUsers();
+            delete latest[u.username];
+            saveUsers(latest);
+            try { localStorage.removeItem(HISTORY_PREFIX + u.username); } catch (e) {}
+            if (session && session.username === u.username) {
+              try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+            }
+            showToast("Đã xóa tài khoản " + (u.name || u.username) + ".", "success");
+            renderDashboard();
+          });
+
+          tr.lastElementChild.appendChild(delBtn);
+          usersTableBody.appendChild(tr);
+        });
+      }
+
+      lockForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (pinInput.value.trim() === getAdminPin()) {
+          lockFeedback.classList.add("hidden");
+          lockScreen.classList.add("hidden");
+          dashboardScreen.classList.remove("hidden");
+          refreshBtn.classList.remove("hidden");
+          lockBtn.classList.remove("hidden");
+          renderDashboard();
+        } else {
+          lockFeedback.textContent = "Mã PIN không đúng. Vui lòng thử lại.";
+          lockFeedback.classList.remove("hidden");
+        }
+      });
+
+      refreshBtn.addEventListener("click", function () {
+        renderDashboard();
+        showToast("Đã làm mới dữ liệu thống kê.", "success");
+      });
+
+      lockBtn.addEventListener("click", function () {
+        pinInput.value = "";
+        statusToast.classList.add("hidden");
+        changePinForm.classList.add("hidden");
+        dashboardScreen.classList.add("hidden");
+        refreshBtn.classList.add("hidden");
+        lockBtn.classList.add("hidden");
+        lockScreen.classList.remove("hidden");
+      });
+
+      filterInput.addEventListener("input", renderDashboard);
+
+      toggleChangePinBtn.addEventListener("click", function () {
+        changePinForm.classList.toggle("hidden");
+        newPinInput.value = "";
+      });
+
+      changePinForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const nextPin = newPinInput.value.trim();
+        if (nextPin.length < 4) {
+          showToast("Mã PIN mới phải có ít nhất 4 ký tự.", "error");
+          return;
+        }
+        saveAdminPin(nextPin);
+        changePinForm.classList.add("hidden");
+        showToast("Đã cập nhật mã PIN quản trị thành công.", "success");
+      });
+
+      exportCsvBtn.addEventListener("click", function () {
+        const usersList = Object.values(loadUsers() || {});
+        const rows = [["Ten hien thi", "Tai khoan", "Ngay dang ky", "So luot tim kiem"]];
+        usersList.forEach(function (u) {
+          rows.push([
+            '"' + String(u.name || "").replace(/"/g, '""') + '"',
+            '"' + String(u.username || "").replace(/"/g, '""') + '"',
+            '"' + String(u.createdAt || "").replace(/"/g, '""') + '"',
+            String(getUserSearchCount(u.username))
+          ]);
+        });
+        const csv = rows.map(function (r) { return r.join(","); }).join("\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "danh-sach-dang-ky.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    })();
+  </script>
+</body>
+</html>
